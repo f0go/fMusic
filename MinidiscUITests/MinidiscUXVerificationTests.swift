@@ -1034,6 +1034,45 @@ final class MinidiscUXVerificationTests: XCTestCase {
         captureHierarchy("album-navigation-tabs-and-back-stack")
     }
 
+    func testFixtureManualPlaylistSelectionKeepsShuffleActive() async throws {
+        try await launchFixtureApp()
+        try setOfflineMode(false)
+        try await setFixtureState(["queue_catalog": true])
+        try tap(app.buttons["home.playlist.ux-playlist"], named: "manual-shuffle-playlist")
+        try require(app.staticTexts["Aurore"].firstMatch, timeout: 10)
+        try tap(app.buttons["playlist.detail.shuffle"], named: "manual-shuffle-start")
+        try require(app.buttons["Pause"].firstMatch, timeout: 8)
+        let miniTitle = app.staticTexts["player.mini.title"]
+        let selectedTitle = miniTitle.label == secondTitle ? firstTitle : secondTitle
+        let row = app.staticTexts[selectedTitle].firstMatch
+        try scrollPlaylistTo(row, named: "manual-shuffle-selected-song")
+        try tap(row, named: "manual-shuffle-select-row")
+        let selectedAppears = expectation(for: NSPredicate(format: "label == %@", selectedTitle), evaluatedWith: miniTitle)
+        await fulfillment(of: [selectedAppears], timeout: 8)
+        try tap(miniTitle, named: "manual-shuffle-open-player")
+        if orderedQueueIdentifiers().isEmpty {
+            try tap(app.buttons["File d'attente"], named: "manual-shuffle-up-next")
+        }
+        try require(app.buttons["Lecture aléatoire activée"])
+        let upNext = orderedQueueIdentifiers()
+        XCTAssertEqual(upNext.count, 3)
+        let selectedID = selectedTitle == firstTitle ? "ux-song-1" : "ux-song-2"
+        XCTAssertFalse(upNext.contains("queue.track.\(selectedID).0"))
+        let titleToID = [firstTitle: "ux-song-1", secondTitle: "ux-song-2",
+                         "Aurore au piano": "ux-search-song-prefix", "Aurore": "ux-search-song-exact"]
+        let nextTitle = try XCTUnwrap(titleToID.first { "queue.track.\($0.value).0" == upNext.first }?.key)
+        try tap(app.buttons["Fermer le lecteur"], named: "manual-shuffle-close-player")
+        try tap(try visibleMiniPlayerButton("Passer au suivant"), named: "manual-shuffle-next")
+        let nextAppears = expectation(for: NSPredicate(format: "label == %@", nextTitle), evaluatedWith: miniTitle)
+        await fulfillment(of: [nextAppears], timeout: 8)
+        try tap(miniTitle, named: "manual-shuffle-reopen-player")
+        if orderedQueueIdentifiers().isEmpty {
+            try tap(app.buttons["File d'attente"], named: "manual-shuffle-reopen-queue")
+        }
+        try require(app.buttons["Lecture aléatoire activée"])
+        try tap(app.buttons["Pause"].firstMatch, named: "manual-shuffle-pause")
+    }
+
     func testFixtureOfflinePlaylistShuffleCanRestorePlaylistOrder() async throws {
         try await launchFixtureApp()
         try setOfflineMode(false)

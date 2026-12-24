@@ -19,6 +19,7 @@ struct SearchView: View {
     @Environment(\.appContainer) private var container
     @Environment(PlaylistAddition.self) private var playlistAddition
     @State private var viewModel: SearchViewModel?
+    @State private var useDowntify = false
     @State private var scope: LibrarySearchScope = .all
     @State private var songSelection: SongSelectionRequest?
     @State private var loadedServerId: String?
@@ -38,7 +39,16 @@ struct SearchView: View {
     var body: some View {
         let trimmed = searchQuery.trimmingCharacters(in: .whitespaces)
         VStack(spacing: 0) {
-            if trimmed.isEmpty {
+            Picker("Search source", selection: $useDowntify) {
+                Text("Local").tag(false)
+                Text("Downtify").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            if useDowntify {
+                DowntifySearchView(query: searchQuery)
+            } else if trimmed.isEmpty {
                 SearchHistoryListView(
                     serverId: serverId,
                     path: $path
@@ -143,8 +153,8 @@ struct SearchView: View {
         .onReceive(NotificationCenter.default.publisher(for: .minidiscPlaylistsChanged)) { _ in
             if isOnline { Task { await viewModel?.loadPlaylists() } }
         }
-        .task(id: SearchRequest(serverId: loadedServerId, query: searchQuery, online: isOnline)) {
-            if isOnline { await viewModel?.search(query: searchQuery) }
+        .task(id: SearchRequest(serverId: loadedServerId, query: searchQuery, online: isOnline && !useDowntify)) {
+            if isOnline && !useDowntify { await viewModel?.search(query: searchQuery) }
         }
         .sheet(item: $songSelection) { SongSelectionSheet(request: $0) }
         .minidiscContentWidth()
@@ -357,7 +367,7 @@ struct SearchView: View {
                         .onTapGesture {
                             Task {
                                 do {
-                                    try await container?.playerService.play(tracks: songs, startIndex: index)
+                                    try await container?.playerService.playSelectedTrack(tracks: songs, startIndex: index)
                                 } catch {
                                     Logger.player.error("[PLAYBACK] play failed: \(error, privacy: .public)")
                 if !UserFacingError.isCancellation(error) {

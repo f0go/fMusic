@@ -273,7 +273,7 @@ struct AlbumDetailView: View {
                             onTap: { index in
                                 Task {
                                     do {
-                                        try await container?.playerService.play(tracks: songs, startIndex: index)
+                                        try await container?.playerService.playSelectedTrack(tracks: songs, startIndex: index)
                                     } catch {
                                         Logger.player.error("[PLAYBACK] play failed: \(error, privacy: .public)")
                 if !UserFacingError.isCancellation(error) {
@@ -717,7 +717,7 @@ private struct AlbumPlaybackActions: View {
                     HapticFeedback.medium.trigger()
                     Task {
                         guard !songs.isEmpty else { return }
-                        await container?.toastService.perform { try await container?.playerService.play(tracks: songs.shuffled(), startIndex: 0) }
+                        await container?.toastService.perform { try await container?.playerService.playShuffled(tracks: songs) }
                     }
                 } label: {
                     AlbumCircularActionLabel(

@@ -157,7 +157,7 @@ struct LocalMusicTrackRows: View {
         Task {
             await container?.toastService.perform {
                 try await container?.playerService.play(preparingQueue: {
-                    try LocalMusicTrack.playbackQueue(tracks, startingAt: track.id)
+                    try LocalMusicTrack.playbackQueue(tracks, order: .preservingShuffle, startingAt: track.id)
                 })
             }
         }

@@ -17,7 +17,9 @@ struct OnboardingWelcomeView: View {
             GeometryReader { geometry in
                 ScrollView {
                     welcomeContent
+                        .frame(maxWidth: 560)
                         .frame(minHeight: geometry.size.height)
+                        .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }

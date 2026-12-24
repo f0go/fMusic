@@ -1276,6 +1276,46 @@ struct ShuffledPlaybackIntegrationTests {
         await h.player.stop()
     }
 
+    @Test func manualSelectionKeepsShuffleAndStartsTheExactSelectedSong() async throws {
+        let h = try RecoveryHarness(startupGrace: .seconds(10))
+        await h.resolver.useDownloadedSource()
+        try await h.play(["a", "b", "c", "d"])
+        let original = h.state.queue
+        try await h.player.playShuffled(tracks: original)
+        let selectedIndex = 2
+        try await h.player.playSelectedTrack(tracks: original, startIndex: selectedIndex)
+        #expect(h.state.isShuffled)
+        #expect(h.state.currentTrack?.id == original[selectedIndex].id)
+        #expect(h.state.currentIndex == 0)
+        #expect(h.state.queue.map(\.id).sorted() == original.map(\.id).sorted())
+        #expect(h.state.queue.dropFirst().allSatisfy { $0.id != original[selectedIndex].id })
+        let next = h.state.queue[1]
+        try await h.player.skipToNext()
+        #expect(h.state.currentTrack?.id == next.id)
+        #expect(h.state.isShuffled)
+        await h.player.toggleShuffle()
+        #expect(!h.state.isShuffled)
+        #expect(h.state.queue == original)
+        #expect(h.state.currentTrack?.id == next.id)
+        try await h.player.playSelectedTrack(tracks: original, startIndex: selectedIndex)
+        #expect(!h.state.isShuffled)
+        #expect(h.state.queue == original)
+        #expect(h.state.currentIndex == selectedIndex)
+        await h.player.stop()
+    }
+
+    @Test func manualSelectionRetainsDuplicatePlaylistOccurrences() async throws {
+        let h = try RecoveryHarness(startupGrace: .seconds(10))
+        try await h.play(["a", "b", "a", "c"])
+        let original = h.state.queue
+        await h.player.toggleShuffle()
+        try await h.player.playSelectedTrack(tracks: original, startIndex: 2)
+        #expect(h.state.isShuffled)
+        #expect(h.state.currentTrack?.id == "a")
+        #expect(h.state.queue.map(\.id).sorted() == ["a", "a", "b", "c"])
+        await h.player.stop()
+    }
+
     @Test func explicitModeAppliesEvenWhenTheQueueOrderDoesNotChange() async throws {
         let h = try RecoveryHarness(startupGrace: .seconds(10))
         try await h.play(["a"])

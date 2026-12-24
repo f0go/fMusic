@@ -100,7 +100,7 @@ struct SongsListView: View {
                 }
                 playShuffleHeader(songs)
                 SongListFavoriteRows(songs: songs, serverID: container?.serverState.activeServer?.id) { index in
-                    play(songs, at: index)
+                    play(songs, at: index, order: .preservingShuffle)
                 }
             }
             .listStyle(.plain)

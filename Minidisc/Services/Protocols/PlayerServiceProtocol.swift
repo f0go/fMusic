@@ -59,6 +59,8 @@ protocol PlayerServiceProtocol: AnyObject, Sendable {
 nonisolated struct PreparedPlaybackQueue: Sendable {
     enum Order: Sendable {
         case ordered
+        /// Start at the chosen track, keeping shuffle active if it was already enabled.
+        case preservingShuffle
         /// Mix the entire validated queue and start at its first shuffled item.
         case shuffled
     }
@@ -68,4 +70,19 @@ nonisolated struct PreparedPlaybackQueue: Sendable {
     var repeatMode: RepeatMode? = nil
     /// Tracks remain in their original order until the player commits the requested mode.
     var order: Order = .ordered
+}
+
+// Manual list selections are distinct from explicit Play and Shuffle actions.
+extension PlayerServiceProtocol {
+    func playSelectedTrack(tracks: [DisplayableSong], startIndex: Int) async throws {
+        try await play(preparingQueue: {
+            PreparedPlaybackQueue(tracks: tracks, startIndex: startIndex, order: .preservingShuffle)
+        })
+    }
+
+    func playShuffled(tracks: [DisplayableSong]) async throws {
+        try await play(preparingQueue: {
+            PreparedPlaybackQueue(tracks: tracks, startIndex: 0, order: .shuffled)
+        })
+    }
 }

@@ -80,3 +80,16 @@ the original Library, Discover and Search screens (including the search query). 
 navigation preserves Pause. `testFixturePlayerAlbumNavigationOffline` downloads the fixture playlist,
 enables Offline Mode through Settings, opens its album from the player in Library, and restores online
 mode at the end. Both scenarios use the dedicated simulator and fixture described above.
+
+## Downtify search
+
+`python3 Scripts/Testing/downtify-fixture-server.py` starts a disposable Downtify API
+on loopback port 18993. It returns synthetic songs and a playlist and accepts queue
+requests without downloading audio. Its synthetic Umbrel sign-in page verifies
+proxy-cookie transfer without a real Umbrel password. Run `DowntifyExperienceTests` with the
+`MinidiscUITests` scheme on **Minidisc UX Verification**. The scenario connects
+with synthetic credentials, searches a song, resolves a playlist URL, queues both,
+and switches back to Local. It runs in Spanish and prints `DOWNTIFY_CAPTURE_*`
+markers for direct `simctl` screenshots. Stop the fixture after verification.
+`DowntifyClientTests` checks metadata preservation, playlist batching, rejected
+credentials and URL validation with an isolated URLSession.

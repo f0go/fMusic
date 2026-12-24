@@ -312,7 +312,7 @@ final class CarPlaySceneDelegate: NSObject, CPTemplateApplicationSceneDelegate, 
                           container.serverState.activeServer?.id == serverID,
                           container.serverState.activeConnectionVersion == version else { return }
                     do {
-                        try await container.playerService.play(tracks: queue, startIndex: index)
+                        try await container.playerService.playSelectedTrack(tracks: queue, startIndex: index)
                         guard self.controller === interface else { return }
                         interface.pushTemplate(CPNowPlayingTemplate.shared, animated: true, completion: nil)
                     } catch {

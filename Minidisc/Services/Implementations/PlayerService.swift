@@ -465,9 +465,23 @@ actor PlayerService: PlayerServiceProtocol {
         skippingUnavailableTracks: Bool = false,
         requestedOrder: PreparedPlaybackQueue.Order? = nil
     ) async throws {
-        let originalOrder = requestedOrder == .shuffled ? tracks : nil
-        let tracks = requestedOrder == .shuffled ? tracks.shuffled() : tracks
-        let startIndex = requestedOrder == .shuffled ? 0 : startIndex
+        // An explicit Shuffle chooses randomly. A manual selection while shuffle is active
+        // must instead start the exact selected occurrence and shuffle the remaining entries.
+        let queueRequest = queueBuildGeneration
+        let transportRequest = transportIntentGeneration
+        let keepShuffle = requestedOrder == .preservingShuffle
+            ? await MainActor.run { state.isShuffled } : false
+        guard queueRequest == queueBuildGeneration, transportRequest == transportIntentGeneration,
+              !Task.isCancelled, tracks.indices.contains(startIndex) else { return }
+        let originalOrder = requestedOrder == .shuffled || keepShuffle ? tracks : nil
+        let tracks: [DisplayableSong] = if requestedOrder == .shuffled {
+            tracks.shuffled()
+        } else if keepShuffle {
+            [tracks[startIndex]] + tracks.enumerated().filter { $0.offset != startIndex }.map(\.element).shuffled()
+        } else {
+            tracks
+        }
+        let startIndex = requestedOrder == .shuffled || keepShuffle ? 0 : startIndex
         guard tracks.indices.contains(startIndex) else { return }
         playbackDiagnostics.record(.command(.play(queueCount: tracks.count, startIndex: startIndex)))
         queueBuildGeneration &+= 1

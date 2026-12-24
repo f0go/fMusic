@@ -54,6 +54,7 @@ final class AppContainer {
     let replayGainSettings: ReplayGainSettings
     let crossfadeSettings: CrossfadeSettings
     let streamSettings: StreamSettings
+    let downtifySettings: DowntifySettings
     let lidarrSettings: LidarrSettings
     private var lifecycleTasks: [Task<Void, Never>] = []
 
@@ -86,6 +87,7 @@ final class AppContainer {
 
         let keychain = KeychainService()
         keychainService = keychain
+        downtifySettings = DowntifySettings(keychain: keychain, defaults: userDefaults)
         lidarrSettings = LidarrSettings(keychain: keychain, defaults: userDefaults)
 
         let favoritesStore = OfflineFavoritesStore(directory: inMemory

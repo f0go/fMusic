@@ -260,7 +260,7 @@ struct PlaylistDetailView: View {
                         secondaryColor: headerSecondaryColor,
                         onTap: { index in
                             Task {
-                                await playSongs(entries, startIndex: index)
+                                await playSongs(entries, startIndex: index, order: .preservingShuffle)
                             }
                         },
                         onDownload: (vm.isOffline || vm.isDownloadingPlaylist) ? nil : { songId in

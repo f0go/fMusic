@@ -99,7 +99,7 @@ struct ArtistDetailView: View {
                                         SongRow(song: song, index: index + 1, showCoverArt: true)
                                             .onTapGesture {
                                                 Task { await container?.toastService.perform {
-                                                    try await container?.playerService.play(tracks: localTracks, startIndex: index)
+                                                    try await container?.playerService.playSelectedTrack(tracks: localTracks, startIndex: index)
                                                 } }
                                             }
                                     }
@@ -468,7 +468,7 @@ struct ArtistDetailView: View {
                 sectionHeader("Liked Songs")
                 Spacer()
                 Button {
-                    Task { await container?.toastService.perform { try await container?.playerService.play(tracks: songs.shuffled(), startIndex: 0) } }
+                    Task { await container?.toastService.perform { try await container?.playerService.playShuffled(tracks: songs) } }
                 } label: {
                     Image(systemName: "shuffle")
                         .font(.minidiscSectionTitle)
@@ -481,7 +481,7 @@ struct ArtistDetailView: View {
             VStack(spacing: 0) {
                 ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
                     Button {
-                        Task { await container?.toastService.perform { try await container?.playerService.play(tracks: songs, startIndex: index) } }
+                        Task { await container?.toastService.perform { try await container?.playerService.playSelectedTrack(tracks: songs, startIndex: index) } }
                     } label: {
                         SongRow(
                             song: song,
@@ -530,12 +530,12 @@ struct ArtistDetailView: View {
         viewModel?.isPlayLoading = true
         defer { viewModel?.isPlayLoading = false }
         if let offline = viewModel?.offlineTracks, viewModel?.isOffline == true, !offline.isEmpty {
-            await c.toastService.perform { try await c.playerService.play(tracks: offline.shuffled(), startIndex: 0) }
+            await c.toastService.perform { try await c.playerService.playShuffled(tracks: offline) }
             return
         }
         do {
             let tracks = try await c.libraryService.fetchAllTracks(forArtistID: artist.id)
-            try await c.playerService.play(tracks: tracks.shuffled(), startIndex: 0)
+            try await c.playerService.playShuffled(tracks: tracks)
         } catch MinidiscError.artistTracksUnavailable {
             c.toastService.showError("Unable to load artist tracks. Please check your connection and try again.")
         } catch {
@@ -711,7 +711,7 @@ private struct ArtistTopSongsList: View {
 
     private func play(_ song: DisplayableSong) {
         guard let index = playbackSongs.firstIndex(where: { $0.id == song.id }) else { return }
-        Task { await container?.toastService.perform { try await container?.playerService.play(tracks: playbackSongs, startIndex: index) } }
+        Task { await container?.toastService.perform { try await container?.playerService.playSelectedTrack(tracks: playbackSongs, startIndex: index) } }
     }
 }
 

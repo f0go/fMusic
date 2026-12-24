@@ -846,6 +846,11 @@ private struct IntegrationsSettingsView: View {
                     }
                 }
                 NavigationLink {
+                    DowntifySettingsView()
+                } label: {
+                    Text("Downtify").foregroundStyle(.primary)
+                }
+                NavigationLink {
                     LidarrSettingsView()
                 } label: {
                     Text("Lidarr")

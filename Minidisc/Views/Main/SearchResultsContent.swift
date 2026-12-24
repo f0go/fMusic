@@ -139,7 +139,7 @@ private struct SearchMatchRow: View {
                         guard let container else { return }
                         let playable = container.localMusic.catalog.playable(songs)
                         guard let index = playable.firstIndex(where: { $0.id == song.id }) else { throw LocalMusicError.unavailable }
-                        try await container.playerService.play(tracks: playable, startIndex: index)
+                        try await container.playerService.playSelectedTrack(tracks: playable, startIndex: index)
                     }
                 }
             })
